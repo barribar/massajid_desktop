@@ -1,6 +1,6 @@
 # massajid_desktop
 
-A new Flutter project.
+A new Linux Flutter project.
 
 ## Getting Started
 
