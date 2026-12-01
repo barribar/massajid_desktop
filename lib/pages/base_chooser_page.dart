@@ -8,7 +8,8 @@ import '../widgets/app_background.dart';
 import '../widgets/gradient_text.dart';
 
 class BaseChooserPage extends StatefulWidget {
-  const BaseChooserPage({super.key});
+  final String defaultDbPath;
+  const BaseChooserPage({super.key, required this.defaultDbPath});
 
   @override
   State<BaseChooserPage> createState() => _BaseChooserPageState();
@@ -16,6 +17,27 @@ class BaseChooserPage extends StatefulWidget {
 
 class _BaseChooserPageState extends State<BaseChooserPage> {
   String? selectedPath;
+
+  void _openDatabase(String path) {
+    // ✅ Définit le chemin dynamique dans DBHelper
+    DBHelper.setDatabasePath(path);
+
+    // ⚡ Lance directement HomePage
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => HomePage(dbPath: path)),
+    );
+  }
+
+  void _useDefaultDatabase() {
+    final path = widget.defaultDbPath;
+    if (!File(path).existsSync()) {
+      _showAlert('Erreur', 'Base par défaut introuvable : $path');
+      return;
+    }
+    setState(() => selectedPath = path);
+    _openDatabase(path);
+  }
 
   void _pickDatabase() async {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
@@ -32,22 +54,10 @@ class _BaseChooserPageState extends State<BaseChooserPage> {
         return;
       }
 
-      setState(() {
-        selectedPath = file.path;
-      });
-
-      // ✅ Définit le chemin dynamique dans DBHelper
-      DBHelper.setDatabasePath(file.path);
+      setState(() => selectedPath = file.path);
 
       if (!mounted) return;
-
-      // ⚡ Lance directement HomePage
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => HomePage(dbPath: file.path),
-        ),
-      );
+      _openDatabase(file.path);
     }
   }
 
@@ -209,7 +219,7 @@ class _BaseChooserPageState extends State<BaseChooserPage> {
           const SizedBox(height: AppSpacing.lg),
           const Text(
             'منصة لإدارة وإحصاء مساجد المملكة المغربية\n'
-            'اختر ملف قاعدة البيانات للبدء',
+            'ابدأ بالقاعدة الافتراضية أو اختر ملفًا آخر',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Reem_Kufi',
@@ -222,10 +232,10 @@ class _BaseChooserPageState extends State<BaseChooserPage> {
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: _pickDatabase,
-              icon: const Icon(Icons.folder_open_rounded, size: 22),
+              onPressed: _useDefaultDatabase,
+              icon: const Icon(Icons.play_arrow_rounded, size: 24),
               label: const Text(
-                'اختيار قاعدة البيانات',
+                'فتح القاعدة الافتراضية',
                 style: TextStyle(
                   fontFamily: 'Reem_Kufi',
                   fontSize: 17,
@@ -244,8 +254,32 @@ class _BaseChooserPageState extends State<BaseChooserPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.sm + 2),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _pickDatabase,
+              icon: const Icon(Icons.folder_open_rounded, size: 22),
+              label: const Text(
+                'اختيار قاعدة بيانات أخرى',
+                style: TextStyle(
+                  fontFamily: 'Reem_Kufi',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.emerald,
+                side: const BorderSide(color: AppColors.emerald),
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm + 2),
           const Text(
-            'Choisir la base de données SQLite',
+            'Base par défaut incluse, ou choisir un autre fichier SQLite',
             style: TextStyle(fontSize: 12.5, color: AppColors.muted),
           ),
           const SizedBox(height: AppSpacing.xl),
